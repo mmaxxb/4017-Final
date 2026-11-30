@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>About - GarageLog</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a> |
+        <a href="{{ url_for('about') }}">About</a>
+    </nav>
+
+    <h1>About GarageLog</h1>
+    <p>GarageLog is a simple site for logging your car's service history and
+       seeing what maintenance is coming up next.</p>
+    <p>Built with HTML, CSS, JavaScript, and Flask for INET 4017.</p>
+</body>
+</html>
