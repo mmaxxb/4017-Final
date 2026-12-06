@@ -16,9 +16,10 @@
     <tr class="{{ r.status }}">
         <td>{{ r.service_type }}</td>
         <td>{{ "{:,}".format(r.last_mileage) ~ ' mi' if r.last_mileage is not none else 'Never logged' }}</td>
-        <td>{{ "{:,}".format(r.due_at) }} mi</td>
+        <td>{{ "{:,}".format(r.due_at) ~ ' mi' if r.status != 'never' else '—' }}</td>
         <td>
-            {% if r.status == 'overdue' %}Overdue by {{ "{:,}".format(-r.miles_left) }} mi
+            {% if r.status == 'never' %}<a href="{{ url_for('log_service', car_id=car.id) }}">Log your first service!</a>
+            {% elif r.status == 'overdue' %}Overdue by {{ "{:,}".format(-r.miles_left) }} mi
             {% elif r.status == 'due-soon' %}Due soon ({{ "{:,}".format(r.miles_left) }} mi)
             {% else %}{{ "{:,}".format(r.miles_left) }} mi left{% endif %}
         </td>

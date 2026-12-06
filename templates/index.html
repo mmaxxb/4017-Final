@@ -16,12 +16,15 @@
             </a>
         </h2>
         <p>{{ car.year }} {{ car.make }} {{ car.model }} &middot; {{ "{:,}".format(car.mileage) }} miles</p>
-        {% if item.upcoming %}
+        {% if item.never_logged %}
+            <p><a href="{{ url_for('log_service', car_id=car.id) }}">Log your first service!</a></p>
+        {% elif item.upcoming %}
             <ul>
             {% for r in item.upcoming %}
                 <li class="{{ r.status }}">
                     {{ r.service_type }}:
-                    {% if r.status == 'overdue' %}overdue by {{ "{:,}".format(-r.miles_left) }} mi
+                    {% if r.status == 'never' %}log your first service!
+                    {% elif r.status == 'overdue' %}overdue by {{ "{:,}".format(-r.miles_left) }} mi
                     {% else %}due in {{ "{:,}".format(r.miles_left) }} mi{% endif %}
                 </li>
             {% endfor %}
