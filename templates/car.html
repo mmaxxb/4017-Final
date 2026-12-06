@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ car.make }} {{ car.model }}{% endblock %}
+{% block content %}
+<h1>{{ car.nickname or (car.year ~ ' ' ~ car.make ~ ' ' ~ car.model) }}</h1>
+<p>
+    {{ car.year }} {{ car.make }} {{ car.model }}
+    {% if car.vin %}&middot; VIN: {{ car.vin }}{% endif %}
+    &middot; {{ "{:,}".format(car.mileage) }} miles
+</p>
+<p><a href="{{ url_for('log_service', car_id=car.id) }}">+ Log a Service</a></p>
+
+<h2>Maintenance Reminders</h2>
+<table>
+    <tr><th>Service</th><th>Last Done</th><th>Due At</th><th>Status</th></tr>
+    {% for r in reminders %}
+    <tr class="{{ r.status }}">
+        <td>{{ r.service_type }}</td>
+        <td>{{ "{:,}".format(r.last_mileage) ~ ' mi' if r.last_mileage is not none else 'Never logged' }}</td>
+        <td>{{ "{:,}".format(r.due_at) }} mi</td>
+        <td>
+            {% if r.status == 'overdue' %}Overdue by {{ "{:,}".format(-r.miles_left) }} mi
+            {% elif r.status == 'due-soon' %}Due soon ({{ "{:,}".format(r.miles_left) }} mi)
+            {% else %}{{ "{:,}".format(r.miles_left) }} mi left{% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h2>Service History</h2>
+{% if services %}
+<div>
+    <label for="typeFilter">Filter by type:</label>
+    <select id="typeFilter">
+        <option value="all">All</option>
+        {% for t in service_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+    </select>
+
+    <label for="sortBy">Sort by:</label>
+    <select id="sortBy">
+        <option value="mileage-desc">Mileage (high to low)</option>
+        <option value="mileage-asc">Mileage (low to high)</option>
+        <option value="cost-desc">Cost (high to low)</option>
+        <option value="cost-asc">Cost (low to high)</option>
+    </select>
+</div>
+
+<table id="historyTable">
+    <thead>
+        <tr><th>Date</th><th>Mileage</th><th>Service</th><th>Cost</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+    {% for s in services %}
+        <tr data-type="{{ s.service_type }}" data-mileage="{{ s.mileage }}" data-cost="{{ s.cost }}">
+            <td>{{ s.service_date }}</td>
+            <td>{{ "{:,}".format(s.mileage) }}</td>
+            <td>{{ s.service_type }}</td>
+            <td>${{ "%.2f"|format(s.cost) }}</td>
+            <td>{{ s.notes or '' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p>Total spent: <strong id="totalSpent"></strong></p>
+{% else %}
+<p>No services logged yet.</p>
+{% endif %}
+
+<form method="POST" action="{{ url_for('delete_car', car_id=car.id) }}"
+      onsubmit="return confirm('Delete this car and all its service records?');">
+    <button type="submit">Delete Car</button>
+</form>
+{% endblock %}

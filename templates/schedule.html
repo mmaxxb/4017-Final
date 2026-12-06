@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Guide{% endblock %}
+{% block content %}
+<h1>Maintenance Guide</h1>
+<p>General guidelines for how often common services should be done. Always check your owner's manual for your car's exact schedule.</p>
+<table>
+    <tr><th>Service</th><th>Every</th></tr>
+    {% for service, miles in intervals.items() %}
+    <tr><td>{{ service }}</td><td>{{ "{:,}".format(miles) }} miles</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

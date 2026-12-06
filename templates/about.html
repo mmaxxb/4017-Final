@@ -1,18 +1,16 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>About - GarageLog</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-</head>
-<body>
-    <nav>
-        <a href="{{ url_for('home') }}">Home</a> |
-        <a href="{{ url_for('about') }}">About</a>
-    </nav>
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<h1>About GarageLog</h1>
+<p>GarageLog is a simple site for logging your car's service history and
+   seeing what maintenance is coming up next.</p>
 
-    <h1>About GarageLog</h1>
-    <p>GarageLog is a simple site for logging your car's service history and
-       seeing what maintenance is coming up next.</p>
-    <p>Built with HTML, CSS, JavaScript, and Flask for INET 4017.</p>
-</body>
-</html>
+<h2>How to use it</h2>
+<ol>
+    <li>Add your car on the <a href="{{ url_for('add_car') }}">Add Car</a> page. Enter your VIN and click "Look Up VIN" to fill in the details automatically (uses the free NHTSA vPIC API).</li>
+    <li>Open your car from <a href="{{ url_for('home') }}">My Garage</a> and log each service you get done.</li>
+    <li>GarageLog tracks what's due next based on your mileage. Overdue items show up in red.</li>
+</ol>
+
+<p>Built with HTML, CSS, JavaScript, Flask, and SQLite for INET 4017.</p>
+{% endblock %}
