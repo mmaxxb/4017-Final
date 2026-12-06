@@ -84,7 +84,9 @@ def get_reminders(car):
         last_mileage = last if last is not None else 0
         due_at = last_mileage + interval
         miles_left = due_at - car["mileage"]
-        if miles_left <= 0:
+        if last is None:
+            status = "never"
+        elif miles_left <= 0:
             status = "overdue"
         elif miles_left <= DUE_SOON_MILES:
             status = "due-soon"
@@ -97,7 +99,9 @@ def get_reminders(car):
             "miles_left": miles_left,
             "status": status,
         })
-    reminders.sort(key=lambda r: r["miles_left"])
+    # Overdue/due-soon first, then never-logged, then the rest.
+    order = {"overdue": 0, "due-soon": 1, "never": 2, "ok": 3}
+    reminders.sort(key=lambda r: (order[r["status"]], r["miles_left"]))
     return reminders
 
 
@@ -122,8 +126,10 @@ def home():
     cars = get_db().execute("SELECT * FROM cars ORDER BY id").fetchall()
     garage = []
     for car in cars:
-        upcoming = [r for r in get_reminders(car) if r["status"] != "ok"]
-        garage.append({"car": car, "upcoming": upcoming})
+        reminders = get_reminders(car)
+        upcoming = [r for r in reminders if r["status"] != "ok"]
+        never_logged = all(r["status"] == "never" for r in reminders)
+        garage.append({"car": car, "upcoming": upcoming, "never_logged": never_logged})
     return render_template("index.html", garage=garage)
 
 
