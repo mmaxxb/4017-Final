@@ -1,28 +1,34 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>GarageLog - Car Maintenance Tracker</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-</head>
-<body>
-    <nav>
-        <a href="{{ url_for('home') }}">Home</a> |
-        <a href="{{ url_for('about') }}">About</a>
-    </nav>
+{% extends "base.html" %}
+{% block title %}My Garage{% endblock %}
+{% block content %}
+<h1>My Garage</h1>
 
-    <h1>GarageLog</h1>
-    <p>Keep track of your car's maintenance so you never miss an oil change again.</p>
+{% if not garage %}
+    <p>No cars yet. <a href="{{ url_for('add_car') }}">Add your first car</a>.</p>
+{% endif %}
 
-    <button onclick="showMessage()">Click Me</button>
-    <p id="msg"></p>
-
-    <h2>When's My Next Oil Change?</h2>
-    <label for="mileage">Mileage at last oil change:</label>
-    <input type="number" id="mileage" placeholder="e.g. 42000">
-    <button onclick="nextOilChange()">Check</button>
-    <p id="oilResult"></p>
-
-    <script src="{{ url_for('static', filename='script.js') }}">
-    </script>
-</body>
-</html>
+{% for item in garage %}
+    {% set car = item.car %}
+    <div class="card">
+        <h2>
+            <a href="{{ url_for('car_details', car_id=car.id) }}">
+                {{ car.nickname or (car.year ~ ' ' ~ car.make ~ ' ' ~ car.model) }}
+            </a>
+        </h2>
+        <p>{{ car.year }} {{ car.make }} {{ car.model }} &middot; {{ "{:,}".format(car.mileage) }} miles</p>
+        {% if item.upcoming %}
+            <ul>
+            {% for r in item.upcoming %}
+                <li class="{{ r.status }}">
+                    {{ r.service_type }}:
+                    {% if r.status == 'overdue' %}overdue by {{ "{:,}".format(-r.miles_left) }} mi
+                    {% else %}due in {{ "{:,}".format(r.miles_left) }} mi{% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p class="ok">Nothing due soon.</p>
+        {% endif %}
+    </div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Add Car{% endblock %}
+{% block content %}
+<h1>Add a Car</h1>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form id="carForm" method="POST" action="{{ url_for('add_car') }}" novalidate>
+    <label for="vin">VIN (optional)</label>
+    <input type="text" id="vin" name="vin" maxlength="17" value="{{ form.vin or '' }}">
+    <button type="button" id="vinLookup">Look Up VIN</button>
+    <p id="vinStatus"></p>
+
+    <label for="year">Year</label>
+    <input type="number" id="year" name="year" min="1900" max="2100" value="{{ form.year or '' }}">
+
+    <label for="make">Make</label>
+    <input type="text" id="make" name="make" value="{{ form.make or '' }}">
+
+    <label for="model">Model</label>
+    <input type="text" id="model" name="model" value="{{ form.model or '' }}">
+
+    <label for="mileage">Current Mileage</label>
+    <input type="number" id="mileage" name="mileage" min="0" value="{{ form.mileage or '' }}">
+
+    <label for="nickname">Nickname (optional)</label>
+    <input type="text" id="nickname" name="nickname" value="{{ form.nickname or '' }}">
+
+    <p id="formErrors" class="error"></p>
+    <button type="submit">Add Car</button>
+</form>
+{% endblock %}

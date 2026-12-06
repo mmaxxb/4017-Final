@@ -1,14 +1,49 @@
 body {
     font-family: Arial, sans-serif;
-    text-align: center;
-    margin-top: 40px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
 }
 
 nav {
     margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ccc;
 }
 
-input {
+form label {
+    display: block;
+    margin-top: 10px;
+}
+
+input, select, textarea {
     padding: 5px;
-    margin: 5px;
+    margin: 4px 0;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    text-align: left;
+}
+
+.card {
+    border: 1px solid #ccc;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+}
+
+.overdue, .error { color: #c00; }
+.due-soon { color: #c77700; }
+.ok { color: #080; }
+
+@media (max-width: 600px) {
+    table { font-size: 14px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; }
 }
