@@ -191,10 +191,10 @@ def log_service(car_id):
 
         if not service_date:
             error = "Date is required."
-        elif mileage is None or mileage < 0:
-            error = "Enter a valid mileage."
-        elif mileage < car["mileage"]:
-            error = f"Mileage can't be lower than the last recorded mileage ({car['mileage']:,})."
+        elif mileage is None:
+            error = "Enter a mileage."
+        elif mileage < 0:
+            error = "Mileage can't be negative."
         elif service_type not in SERVICE_TYPES:
             error = "Pick a service type."
         elif cost < 0:
@@ -206,7 +206,8 @@ def log_service(car_id):
                 "VALUES (?, ?, ?, ?, ?, ?)",
                 (car_id, service_date, mileage, service_type, cost, notes or None),
             )
-            db.execute("UPDATE cars SET mileage = ? WHERE id = ?", (mileage, car_id))
+            # Only raise the car's mileage, so logging an older record doesn't lower it.
+            db.execute("UPDATE cars SET mileage = MAX(mileage, ?) WHERE id = ?", (mileage, car_id))
             db.commit()
             return redirect(url_for("car_details", car_id=car_id))
     return render_template(

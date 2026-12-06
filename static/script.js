@@ -70,8 +70,6 @@ function validateCarForm(event) {
 // ---------- Log Service: validation ----------
 
 function validateServiceForm(event) {
-    const form = event.target;
-    const lastMileage = Number(form.dataset.lastMileage);
     const errors = [];
 
     const date = document.getElementById("service_date").value;
@@ -80,12 +78,8 @@ function validateServiceForm(event) {
     const cost = document.getElementById("cost").value;
 
     if (!date) errors.push("Date is required.");
-    if (mileage === "" || Number(mileage) < 0) {
-        errors.push("Enter a valid mileage.");
-    } else if (Number(mileage) < lastMileage) {
-        errors.push("Mileage can't be lower than the last recorded mileage (" +
-            lastMileage.toLocaleString() + ").");
-    }
+    if (mileage === "") errors.push("Enter a mileage.");
+    else if (Number(mileage) < 0) errors.push("Mileage can't be negative.");
     if (!type) errors.push("Pick a service type.");
     if (cost !== "" && Number(cost) < 0) errors.push("Cost can't be negative.");
 
