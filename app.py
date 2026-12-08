@@ -7,7 +7,8 @@ from flask import Flask, abort, g, redirect, render_template, request, url_for
 app = Flask(__name__)
 DATABASE = os.path.join(app.root_path, "garagelog.db")
 
-# How often (in miles) each service should be done.
+# Default for how often (in miles) each service should be done.
+# Users can override these or add their own on the Custom Maintenance Guide page.
 SERVICE_INTERVALS = {
     "Oil Change": 5000,
     "Tire Rotation": 7500,
@@ -18,7 +19,6 @@ SERVICE_INTERVALS = {
     "Coolant Flush": 60000,
     "Spark Plugs": 100000,
 }
-SERVICE_TYPES = list(SERVICE_INTERVALS) + ["Other"]
 DUE_SOON_MILES = 500
 
 
@@ -60,6 +60,10 @@ def init_db():
             cost REAL NOT NULL DEFAULT 0,
             notes TEXT
         );
+        CREATE TABLE IF NOT EXISTS custom_intervals (
+            service_type TEXT PRIMARY KEY,
+            miles INTEGER NOT NULL
+        );
     """)
     db.commit()
     db.close()
@@ -72,11 +76,27 @@ def get_car(car_id):
     return car
 
 
+def get_custom_intervals():
+    rows = get_db().execute("SELECT service_type, miles FROM custom_intervals").fetchall()
+    return {row["service_type"]: row["miles"] for row in rows}
+
+
+def get_intervals():
+    """The intervals actually in use: the defaults, with the user's custom ones on top."""
+    intervals = dict(SERVICE_INTERVALS)
+    intervals.update(get_custom_intervals())
+    return intervals
+
+
+def get_service_types():
+    return list(get_intervals()) + ["Other"]
+
+
 def get_reminders(car):
     """Work out the next due mileage for each service type and flag overdue ones."""
     db = get_db()
     reminders = []
-    for service_type, interval in SERVICE_INTERVALS.items():
+    for service_type, interval in get_intervals().items():
         last = db.execute(
             "SELECT MAX(mileage) AS m FROM services WHERE car_id = ? AND service_type = ?",
             (car["id"], service_type),
@@ -110,6 +130,13 @@ def to_int(value, default=None):
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def to_date(value):
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def to_float(value, default=0.0):
@@ -174,7 +201,8 @@ def car_details(car_id):
         car=car,
         services=services,
         reminders=get_reminders(car),
-        service_types=SERVICE_TYPES,
+        # Only offer filters for types that actually appear in this car's history.
+        service_types=sorted({s["service_type"] for s in services}),
     )
 
 
@@ -191,11 +219,15 @@ def log_service(car_id):
 
         if not service_date:
             error = "Date is required."
+        elif to_date(service_date) is None:
+            error = "Enter a valid date."
+        elif to_date(service_date) > date.today():
+            error = "Service date can't be in the future."
         elif mileage is None:
             error = "Enter a mileage."
         elif mileage < 0:
             error = "Mileage can't be negative."
-        elif service_type not in SERVICE_TYPES:
+        elif service_type not in get_service_types():
             error = "Pick a service type."
         elif cost < 0:
             error = "Cost can't be negative."
@@ -215,7 +247,7 @@ def log_service(car_id):
         car=car,
         error=error,
         form=request.form,
-        service_types=SERVICE_TYPES,
+        service_types=get_service_types(),
         today=date.today().isoformat(),
     )
 
@@ -231,7 +263,76 @@ def delete_car(car_id):
 
 @app.route("/schedule")
 def schedule():
-    return render_template("schedule.html", intervals=SERVICE_INTERVALS)
+    return render_template(
+        "schedule.html",
+        intervals=get_intervals(),
+        custom=get_custom_intervals(),
+    )
+
+
+@app.route("/schedule/custom", methods=["GET", "POST"])
+def custom_schedule():
+    db = get_db()
+    error = None
+
+    if request.method == "POST":
+        if request.form.get("action") == "reset":
+            db.execute("DELETE FROM custom_intervals")
+            db.commit()
+            return redirect(url_for("schedule"))
+
+        # One row per service already in the guide. A blank box means:
+        # default service -> go back to the default; custom service -> remove it.
+        names = request.form.getlist("service_type")
+        miles_list = request.form.getlist("miles")
+        new_name = request.form.get("new_type", "").strip()
+        new_miles_raw = request.form.get("new_miles", "").strip()
+
+        changes = {}
+        for name, raw in zip(names, miles_list):
+            raw = raw.strip()
+            if raw == "":
+                changes[name] = None
+                continue
+            miles = to_int(raw)
+            if miles is None or miles <= 0:
+                error = f"Interval for {name} must be a whole number greater than 0."
+                break
+            changes[name] = miles
+
+        if not error and (new_name or new_miles_raw):
+            new_miles = to_int(new_miles_raw)
+            existing = {n.lower() for n in names} | {"other"}
+            if not new_name or not new_miles_raw:
+                error = "To add a new service, enter both a name and an interval."
+            elif len(new_name) > 50:
+                error = "Service name must be 50 characters or less."
+            elif new_name.lower() in existing:
+                error = f"\"{new_name}\" is already in the guide."
+            elif new_miles is None or new_miles <= 0:
+                error = "New service interval must be a whole number greater than 0."
+            else:
+                changes[new_name] = new_miles
+
+        if not error:
+            for name, miles in changes.items():
+                if miles is None or SERVICE_INTERVALS.get(name) == miles:
+                    db.execute("DELETE FROM custom_intervals WHERE service_type = ?", (name,))
+                else:
+                    db.execute(
+                        "INSERT INTO custom_intervals (service_type, miles) VALUES (?, ?) "
+                        "ON CONFLICT(service_type) DO UPDATE SET miles = excluded.miles",
+                        (name, miles),
+                    )
+            db.commit()
+            return redirect(url_for("schedule"))
+
+    custom = get_custom_intervals()
+    rows = [
+        {"service_type": name, "default": SERVICE_INTERVALS.get(name), "miles": custom.get(name)}
+        for name in get_intervals()
+    ]
+    return render_template("custom_schedule.html", rows=rows, error=error)
 
 
 @app.route("/about")

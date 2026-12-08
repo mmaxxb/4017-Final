@@ -8,7 +8,7 @@
 
 <form id="serviceForm" method="POST" action="{{ url_for('log_service', car_id=car.id) }}" novalidate>
     <label for="service_date">Date</label>
-    <input type="date" id="service_date" name="service_date" value="{{ form.service_date or today }}">
+    <input type="date" id="service_date" name="service_date" max="{{ today }}" value="{{ form.service_date or today }}">
 
     <label for="mileage">Mileage</label>
     <input type="number" id="mileage" name="mileage" min="0" value="{{ form.mileage or '' }}">

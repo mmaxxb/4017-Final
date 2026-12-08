@@ -7,6 +7,13 @@ function showErrors(errors) {
     if (box) box.innerHTML = errors.join("<br>");
 }
 
+// Today's date as YYYY-MM-DD in the user's own time zone (toISOString would use UTC).
+function localToday() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+}
+
 // ---------- Add Car: VIN lookup + validation ----------
 
 async function lookupVin() {
@@ -78,10 +85,47 @@ function validateServiceForm(event) {
     const cost = document.getElementById("cost").value;
 
     if (!date) errors.push("Date is required.");
+    else if (date > localToday()) errors.push("Service date can't be in the future.");
     if (mileage === "") errors.push("Enter a mileage.");
     else if (Number(mileage) < 0) errors.push("Mileage can't be negative.");
     if (!type) errors.push("Pick a service type.");
     if (cost !== "" && Number(cost) < 0) errors.push("Cost can't be negative.");
+
+    if (errors.length) {
+        event.preventDefault();
+        showErrors(errors);
+    }
+}
+
+// ---------- Custom Maintenance Guide: validation ----------
+
+function validateCustomForm(event) {
+    const errors = [];
+    const isPositiveWhole = value => /^\d+$/.test(value) && Number(value) > 0;
+
+    document.querySelectorAll('#customForm input[name="miles"]').forEach(input => {
+        const value = input.value.trim();
+        if (value !== "" && !isPositiveWhole(value)) {
+            const name = input.previousElementSibling.value;
+            errors.push("Interval for " + name + " must be a whole number greater than 0.");
+        }
+    });
+
+    const newName = document.getElementById("new_type").value.trim();
+    const newMiles = document.getElementById("new_miles").value.trim();
+    if (newName || newMiles) {
+        const existing = Array.from(document.querySelectorAll('#customForm input[name="service_type"]'))
+            .map(input => input.value.toLowerCase());
+        existing.push("other");
+
+        if (!newName || !newMiles) {
+            errors.push("To add a new service, enter both a name and an interval.");
+        } else if (existing.includes(newName.toLowerCase())) {
+            errors.push('"' + newName + '" is already in the guide.');
+        } else if (!isPositiveWhole(newMiles)) {
+            errors.push("New service interval must be a whole number greater than 0.");
+        }
+    }
 
     if (errors.length) {
         event.preventDefault();
@@ -126,6 +170,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const serviceForm = document.getElementById("serviceForm");
     if (serviceForm) serviceForm.addEventListener("submit", validateServiceForm);
+
+    const customForm = document.getElementById("customForm");
+    if (customForm) customForm.addEventListener("submit", validateCustomForm);
 
     if (document.getElementById("historyTable")) {
         document.getElementById("typeFilter").addEventListener("change", updateHistory);

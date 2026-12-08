@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Custom Maintenance Guide{% endblock %}
+{% block content %}
+<h1>Custom Maintenance Guide</h1>
+<p>Set how often you want to do each service. Your reminders will use these intervals.</p>
+<ul>
+    <li>Leave a box blank to use the default interval.</li>
+    <li>Clear the box for a service you added to remove it.</li>
+</ul>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form id="customForm" method="POST" action="{{ url_for('custom_schedule') }}" novalidate>
+    <table>
+        <tr><th>Service</th><th>Default</th><th>Your Interval (miles)</th></tr>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.service_type }}</td>
+            <td>{{ "{:,}".format(r.default) ~ ' mi' if r.default else 'Added by you' }}</td>
+            <td>
+                <input type="hidden" name="service_type" value="{{ r.service_type }}">
+                <input type="number" name="miles" min="1" step="1" value="{{ r.miles or '' }}"
+                       placeholder="{{ r.default or '' }}">
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Add a New Service</h2>
+    <label for="new_type">Service name</label>
+    <input type="text" id="new_type" name="new_type" maxlength="50" placeholder="e.g. Wiper Blades">
+    <label for="new_miles">Every (miles)</label>
+    <input type="number" id="new_miles" name="new_miles" min="1" step="1" placeholder="e.g. 12000">
+
+    <p id="formErrors" class="error"></p>
+    <button type="submit">Save My Guide</button>
+    <a href="{{ url_for('schedule') }}">Cancel</a>
+</form>
+
+<form method="POST" action="{{ url_for('custom_schedule') }}"
+      onsubmit="return confirm('Remove all your custom intervals and go back to the defaults?');">
+    <input type="hidden" name="action" value="reset">
+    <button type="submit">Reset to Defaults</button>
+</form>
+{% endblock %}

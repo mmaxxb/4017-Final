@@ -6,7 +6,15 @@
 <table>
     <tr><th>Service</th><th>Every</th></tr>
     {% for service, miles in intervals.items() %}
-    <tr><td>{{ service }}</td><td>{{ "{:,}".format(miles) }} miles</td></tr>
+    <tr>
+        <td>{{ service }}</td>
+        <td>{{ "{:,}".format(miles) }} miles{% if service in custom %} <em>(custom)</em>{% endif %}</td>
+    </tr>
     {% endfor %}
 </table>
+
+<p class="custom-cta">
+    <strong>Want to Create Your Own Intervals?</strong>
+    <a href="{{ url_for('custom_schedule') }}">Click Here to Create Your Custom Maintenance Guide</a>
+</p>
 {% endblock %}
